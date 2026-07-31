@@ -341,6 +341,7 @@ input[type="number"]{font-family:inherit; font-variant-numeric: tabular-nums;}
     </div>
 
     <div class="toolbar" id="toolbar" style="display:none;">
+      <button class="btn btn-primary" id="downloadBtn">Ներբեռնել տարբերակը</button>
       <button class="btn btn-ghost" id="printBtn">Տպել / պահպանել որպես PDF</button>
       <button class="btn btn-ghost" id="regenBtn">Նոր տարբերակ (նույն կարգավորումներով)</button>
     </div>
@@ -779,10 +780,88 @@ function renderKeyTable(){
   return html;
 }
 
+const FOOTNOTE = 'Բովանդակությունը՝ «Մաթեմատիկայի թեստային առաջադրանքների շտեմարան, Մաս 1» (Ռաբունի, 2017)։ Ընդգրկված են միայն Թվաբանական, Տեքստային խնդիրներ, Պրոգրեսիաներ, Հարթաչափություն, Տարածաչափություն և Վեկտորներ բաժինները. Արտահայտություններ, Հավասարումներ, Անհավասարումներ և Ֆունկցիաներ բաժինները բաց են թողնված՝ սկզբնաղբյուրի PDF-ից տեքստ արտածելիս բանաձևերի կորած հերթականության պատճառով։';
+
+/* ================= EXPORT / DOWNLOAD ================= */
+function buildStandaloneDoc(){
+  const styleText = document.querySelector('style').textContent;
+
+  let sectionCursor = null;
+  const testRows = state.test.problems.map((p,i)=>{
+    let divider = '';
+    if(p.sectionName !== sectionCursor){
+      sectionCursor = p.sectionName;
+      divider = `<div class="section-divider">${p.sectionName}</div>`;
+    }
+    return divider + renderProblem(p, i+1, 'test');
+  }).join('');
+
+  const idLine = `<div class="id-line"><span class="blank">Անուն ազգանուն</span><span class="blank" style="max-width:140px;">Ամսաթիվ</span></div>`;
+  const metaLine = `<div class="exam-meta"><span>Խնդիրներ՝ <b>${state.test.problems.length}</b></span><span>Ընդհանուր միավոր՝ <b>${fmtNum(state.test.totalPoints)}</b></span></div>`;
+
+  const testPage = `<div class="paper export-page">
+    <div class="paper-head"><div class="exam-title">Մաթեմատիկա — Քննական տարբերակ</div>${metaLine}${idLine}</div>
+    ${testRows}
+    <div class="footnote">${FOOTNOTE}</div>
+  </div>`;
+
+  const blankPage = `<div class="paper export-page">
+    <div class="paper-head"><div class="exam-title">Պատասխանաթերթիկ</div>${metaLine}${idLine}</div>
+    ${renderBlankBubbles()}
+  </div>`;
+
+  const keyPage = `<div class="paper export-page">
+    <div class="paper-head"><div class="exam-title">Բանալի — ուսուցչի պատասխանաթերթ</div>${metaLine}</div>
+    ${renderKeyTable()}
+  </div>`;
+
+  return `<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Մաթեմատիկա — Քննական տարբերակ</title>
+<style>
+${styleText}
+body{background:#fff; padding:28px 16px;}
+.export-page{max-width:760px; margin:0 auto 46px; border:1px solid var(--line); box-shadow:none;}
+.export-page + .export-page{page-break-before:always;}
+@media print{
+  body{padding:0;}
+  .export-page{border:0; margin:0 auto;}
+  .export-page + .export-page{margin-top:0;}
+}
+</style>
+</head>
+<body>
+${testPage}
+${blankPage}
+${keyPage}
+</body>
+</html>`;
+}
+
+function downloadCurrentTest(){
+  if(!state.test) return;
+  const html = buildStandaloneDoc();
+  const blob = new Blob([html], { type:'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `qnnakan-tarberak-${stamp}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+}
+
 /* ================= EVENTS ================= */
 $('#generateBtn').addEventListener('click', generateTest);
 $('#regenBtn').addEventListener('click', generateTest);
 $('#printBtn').addEventListener('click', ()=> window.print());
+$('#downloadBtn').addEventListener('click', downloadCurrentTest);
 $('#viewTabs').addEventListener('click', e=>{
   const btn = e.target.closest('.tab');
   if(!btn) return;
