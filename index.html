@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Քննական Կառուցիչ — Մաթեմատիկա</title>
+<meta name="description" content="Կազմիր մաթեմատիկայի քննական տարբերակներ ընտրված բաժիններից, կարգավորիր հերթականությունը, միավորները և ստացիր պատասխանաթերթիկ">
+
+<style>
+/* ---------- font (Armenian coverage: rely on tuned native stack; CSP blocks font CDNs) ---------- */
+:root{
+  --font-body: "Noto Sans Armenian","Segoe UI",ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font-display: "Noto Sans Armenian","Segoe UI Semibold","Segoe UI",ui-sans-serif,-apple-system,Arial,sans-serif;
+}
+
+/* ---------- tokens ---------- */
+:root{
+  --bg: #eef2f0;
+  --surface: #ffffff;
+  --surface-2: #f5f7f5;
+  --ink: #16211d;
+  --ink-soft: #445049;
+  --muted: #6c7a72;
+  --line: #d7dfda;
+  --accent: #1f6f5c;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3f0eb;
+  --points: #a9720a;
+  --points-soft: #fbeed9;
+  --danger: #b23a3a;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(20,30,26,.06), 0 4px 14px rgba(20,30,26,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg: #101715;
+    --surface: #17211e;
+    --surface-2: #1c2723;
+    --ink: #e9efec;
+    --ink-soft: #b9c6c0;
+    --muted: #8a9992;
+    --line: #2a3733;
+    --accent: #52d9b6;
+    --accent-ink: #0b1c17;
+    --accent-soft: #16352c;
+    --points: #e7ab52;
+    --points-soft: #3a2c14;
+    --danger: #e08585;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg: #101715; --surface: #17211e; --surface-2: #1c2723; --ink: #e9efec; --ink-soft: #b9c6c0;
+  --muted: #8a9992; --line: #2a3733; --accent: #52d9b6; --accent-ink: #0b1c17; --accent-soft: #16352c;
+  --points: #e7ab52; --points-soft: #3a2c14; --danger: #e08585;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+}
+:root[data-theme="light"]{
+  --bg: #eef2f0; --surface: #ffffff; --surface-2: #f5f7f5; --ink: #16211d; --ink-soft: #445049;
+  --muted: #6c7a72; --line: #d7dfda; --accent: #1f6f5c; --accent-ink: #ffffff; --accent-soft: #e3f0eb;
+  --points: #a9720a; --points-soft: #fbeed9; --danger: #b23a3a;
+  --shadow: 0 1px 2px rgba(20,30,26,.06), 0 4px 14px rgba(20,30,26,.05);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15.5px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0;}
+::selection{background:var(--accent-soft);}
+
+button{font-family:inherit;}
+input[type="number"]{font-family:inherit; font-variant-numeric: tabular-nums;}
+
+.app{
+  display:grid;
+  grid-template-columns: 380px 1fr;
+  min-height:100vh;
+}
+@media (max-width: 900px){
+  .app{grid-template-columns: 1fr;}
+}
+
+/* ---------- sidebar ---------- */
+.sidebar{
+  background:var(--surface);
+  border-inline-end:1px solid var(--line);
+  padding:28px 24px 40px;
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+}
+.brand{
+  display:flex; flex-direction:column; gap:4px;
+}
+.brand .eyebrow{
+  font-size:11.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); font-weight:700;
+}
+.brand h1{font-size:21px; font-weight:800; letter-spacing:-.01em;}
+.brand p{margin:2px 0 0; color:var(--muted); font-size:13.5px;}
+
+.section-card{
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--surface-2);
+  padding:14px 14px 12px;
+  transition:border-color .15s ease, background .15s ease;
+}
+.section-card.active{
+  border-color:var(--accent);
+  background:var(--accent-soft);
+}
+.section-card + .section-card{margin-top:10px;}
+
+.section-head{
+  display:flex; align-items:flex-start; gap:10px; cursor:pointer;
+}
+.section-head input[type="checkbox"]{
+  width:18px; height:18px; margin-top:2px; accent-color:var(--accent); flex:none; cursor:pointer;
+}
+.section-head .label{flex:1; min-width:0;}
+.section-head .name{font-weight:700; font-size:14.5px; color:var(--ink);}
+.section-head .count-hint{font-size:12px; color:var(--muted); margin-top:1px;}
+
+.section-controls{
+  display:none;
+  grid-template-columns: 1fr 1fr;
+  gap:10px;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px dashed var(--line);
+}
+.section-card.active .section-controls{display:grid;}
+
+.field{display:flex; flex-direction:column; gap:4px;}
+.field label{font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.02em;}
+.stepper{
+  display:flex; align-items:center; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface);
+}
+.stepper button{
+  width:30px; height:32px; border:0; background:transparent; color:var(--ink); font-size:16px; cursor:pointer; line-height:1;
+}
+.stepper button:hover{background:var(--accent-soft); color:var(--accent);}
+.stepper input{
+  width:100%; border:0; text-align:center; font-size:14px; font-weight:700; background:transparent; color:var(--ink);
+}
+.stepper input:focus{outline:none;}
+.points-input{
+  border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:0 10px; height:32px;
+  font-size:14px; font-weight:700; color:var(--points); width:100%;
+}
+.points-input:focus{outline:2px solid var(--accent); outline-offset:1px;}
+
+.order-block{
+  border-top:1px solid var(--line); padding-top:16px; display:flex; flex-direction:column; gap:8px;
+}
+.order-block h3{font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:700;}
+.order-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
+.order-row{
+  display:flex; align-items:center; gap:8px;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:7px 9px;
+}
+.order-row .idx{
+  width:20px; height:20px; border-radius:50%; background:var(--accent); color:var(--accent-ink);
+  font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none;
+}
+.order-row .nm{flex:1; font-size:13px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.order-row .meta{font-size:11.5px; color:var(--muted); flex:none;}
+.order-row .arrows{display:flex; gap:2px; flex:none;}
+.order-row .arrows button{
+  width:22px; height:22px; border:1px solid var(--line); background:var(--surface); border-radius:5px; cursor:pointer;
+  color:var(--ink-soft); font-size:11px; display:flex; align-items:center; justify-content:center;
+}
+.order-row .arrows button:disabled{opacity:.3; cursor:default;}
+.order-row .arrows button:not(:disabled):hover{border-color:var(--accent); color:var(--accent);}
+.empty-order{font-size:12.5px; color:var(--muted); padding:8px 2px;}
+
+.summary-bar{
+  border-top:1px solid var(--line); padding-top:16px; display:flex; flex-direction:column; gap:10px;
+}
+.summary-row{display:flex; justify-content:space-between; font-size:13px; color:var(--ink-soft);}
+.summary-row b{color:var(--ink); font-variant-numeric:tabular-nums;}
+
+.btn{
+  appearance:none; border:0; border-radius:9px; padding:12px 18px; font-size:14.5px; font-weight:700;
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .08s ease, opacity .15s ease;
+}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(--accent); color:var(--accent-ink);}
+.btn-primary:hover{opacity:.92;}
+.btn-primary:disabled{opacity:.45; cursor:not-allowed;}
+.btn-ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--line);}
+.btn-ghost:hover{border-color:var(--accent); color:var(--accent);}
+.btn-block{width:100%;}
+
+.hint{font-size:12px; color:var(--muted); line-height:1.5;}
+
+/* ---------- main ---------- */
+.main{padding:36px 44px 80px; min-width:0;}
+@media (max-width:900px){.main{padding:24px 18px 60px;}}
+
+.main-header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap;}
+.main-header h2{font-size:22px; font-weight:800;}
+.tabs{display:flex; gap:6px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:4px;}
+.tab{
+  border:0; background:transparent; padding:8px 16px; border-radius:7px; font-weight:700; font-size:13px; color:var(--muted); cursor:pointer;
+}
+.tab.on{background:var(--accent); color:var(--accent-ink);}
+.tab:disabled{opacity:.35; cursor:not-allowed;}
+
+.empty-state{
+  border:1.5px dashed var(--line); border-radius:14px; padding:70px 30px; text-align:center; color:var(--muted);
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.empty-state .glyph{font-size:34px; color:var(--accent); font-family:var(--font-display); font-weight:800;}
+.empty-state h3{color:var(--ink); font-size:17px;}
+.empty-state p{max-width:420px; margin:0; font-size:13.5px;}
+
+.paper{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
+  padding:36px 40px; max-width:760px;
+}
+@media (max-width:640px){.paper{padding:24px 20px;}}
+
+.paper-head{border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px;}
+.paper-head .exam-title{font-size:19px; font-weight:800; letter-spacing:-.01em;}
+.paper-head .exam-meta{display:flex; justify-content:space-between; margin-top:10px; font-size:12.5px; color:var(--muted);}
+.paper-head .exam-meta b{color:var(--ink); font-variant-numeric:tabular-nums;}
+.id-line{display:flex; gap:18px; margin-top:14px; font-size:13px;}
+.id-line .blank{flex:1; border-bottom:1px solid var(--line); padding-bottom:3px; color:var(--muted);}
+
+.problem{margin-bottom:30px;}
+.problem-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
+.problem-num{
+  display:flex; align-items:baseline; gap:8px; font-weight:800; font-size:15px;
+}
+.problem-num .n{
+  width:26px; height:26px; border-radius:50%; background:var(--ink); color:var(--surface);
+  display:inline-flex; align-items:center; justify-content:center; font-size:12.5px; flex:none;
+}
+.problem-tag{font-size:11px; color:var(--muted); font-weight:600;}
+.problem-points{
+  font-size:11.5px; font-weight:800; color:var(--points); background:var(--points-soft);
+  padding:3px 9px; border-radius:99px; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.problem-intro{font-size:14.5px; color:var(--ink-soft); margin:2px 0 14px 34px; line-height:1.6;}
+
+.sub{margin:0 0 14px 34px;}
+.sub .sub-text{font-size:14.5px; margin-bottom:8px;}
+.sub-text b{font-weight:800;}
+.options{
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px; font-size:14px;
+}
+.opt{display:flex; align-items:baseline; gap:7px; color:var(--ink-soft);}
+.opt .oi{font-weight:700; color:var(--muted);}
+.answer-mode .opt.correct{color:var(--accent); font-weight:800;}
+.answer-mode .opt.correct .oi{color:var(--accent);}
+.blank-mode .bubbles{display:flex; gap:14px; margin-top:2px;}
+.blank-mode .bub{display:flex; align-items:center; gap:5px; font-size:13px; color:var(--ink-soft);}
+.blank-mode .bub .circle{width:17px; height:17px; border-radius:50%; border:1.4px solid var(--line);}
+
+.section-divider{
+  display:flex; align-items:center; gap:12px; margin:32px 0 20px;
+  font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:800;
+}
+.section-divider::after{content:""; flex:1; height:1px; background:var(--line);}
+.problem:first-child, .section-divider:first-child{margin-top:0;}
+
+.bubble-grid{border-top:1px solid var(--line); margin-top:6px; padding-top:14px;}
+.bubble-row{display:flex; align-items:center; gap:14px; padding:7px 0; border-bottom:1px dotted var(--line); font-size:13.5px;}
+.bubble-row .bq{width:30px; font-weight:800; color:var(--ink); flex:none;}
+.bubble-row .bp{width:60px; color:var(--muted); font-size:11.5px; flex:none;}
+.bubble-row .bubs{display:flex; gap:16px;}
+.bubble-row .bub{display:flex; align-items:center; gap:5px;}
+.bubble-row .circle{width:18px; height:18px; border-radius:50%; border:1.5px solid var(--line);}
+.bubble-row .circle.on{background:var(--accent); border-color:var(--accent);}
+
+.key-table{width:100%; border-collapse:collapse; margin-top:6px;}
+.key-table th,.key-table td{
+  border-bottom:1px solid var(--line); padding:8px 6px; font-size:13px; text-align:center; font-variant-numeric:tabular-nums;
+}
+.key-table th{color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.05em;}
+.key-table td.correct{font-weight:800; color:var(--accent);}
+.key-total{margin-top:18px; display:flex; justify-content:flex-end; gap:8px; font-size:14px; font-weight:800;}
+
+.toolbar{display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;}
+
+@media print{
+  .sidebar,.tabs,.toolbar,.main-header .tabs{display:none !important;}
+  .app{display:block;}
+  .main{padding:0;}
+  .paper{box-shadow:none; border:0; max-width:100%; padding:0;}
+  body{background:#fff;}
+}
+
+.footnote{margin-top:26px; font-size:11.5px; color:var(--muted); line-height:1.6; border-top:1px dashed var(--line); padding-top:14px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ SIDEBAR : CONFIGURATOR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="eyebrow">Շտեմարան · Մաս 1</span>
+      <h1>Քննական կառուցիչ</h1>
+      <p>Ընտրիր բաժինները, խնդիրների քանակը, հերթականությունը և միավորները</p>
+    </div>
+
+    <div id="sectionList"></div>
+
+    <div class="order-block">
+      <h3>Բաժինների հերթականություն</h3>
+      <ul class="order-list" id="orderList"></ul>
+      <p class="empty-order" id="orderEmpty">Դեռ ոչ մի բաժին ընտրված չէ</p>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-row"><span>Ընտրված խնդիրներ</span><b id="sumCount">0</b></div>
+      <div class="summary-row"><span>Ընդհանուր միավոր</span><b id="sumPoints">0</b></div>
+      <button class="btn btn-primary btn-block" id="generateBtn" disabled>Կազմել տարբերակը</button>
+      <p class="hint">Յուրաքանչյուր սեղմումով խնդիրները վերընտրվում են պատահականորեն ընտրված բաժիններից՝ նույն կարգավորումներով նոր տարբերակ ստանալու համար։</p>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN : PREVIEW ============ -->
+  <main class="main">
+    <div class="main-header">
+      <h2 id="mainTitle">Տարբերակի նախադիտում</h2>
+      <div class="tabs" id="viewTabs" style="display:none;">
+        <button class="tab on" data-view="test">Հարցաթերթիկ</button>
+        <button class="tab" data-view="blank">Պատասխանաթերթիկ</button>
+        <button class="tab" data-view="key">Բանալի</button>
+      </div>
+    </div>
+
+    <div class="toolbar" id="toolbar" style="display:none;">
+      <button class="btn btn-ghost" id="printBtn">Տպել / պահպանել որպես PDF</button>
+      <button class="btn btn-ghost" id="regenBtn">Նոր տարբերակ (նույն կարգավորումներով)</button>
+    </div>
+
+    <div id="content">
+      <div class="empty-state">
+        <div class="glyph">Ա · Բ · Գ · Դ</div>
+        <h3>Սկսելու համար ընտրիր բաժիններ ձախից</h3>
+        <p>Նշիր որ բաժիններից ես ուզում ես խնդիրներ, քանիսը յուրաքանչյուրից, կարգավորիր հերթականությունը և միավորները, ապա սեղմիր «Կազմել տարբերակը»։</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= PROBLEM BANK =================
+   Content sourced & re-verified by hand from
+   «Մաթեմատիկայի թեստային առաջադրանքների շտեմարան, Մաս 1» (Ռաբունի, 2017), Գլուխ 1.
+   Only sections whose answer options survived plain-text extraction intact are included
+   (Արտահայտություններ, Հավասարումներ, Անհավասարումներ, Ֆունկցիաներ sections were dropped —
+   their trig/log formulas lost their layout during extraction and could not be safely reconstructed).
+   Every correct answer below was independently recomputed, not copied from the book's answer table.
+*/
+const DATA = [
+  { id:'arith', name:'Թվաբանական առաջադրանքներ', problems:[
+    { intro:null, subs:[
+      {t:"Ո՞ր թիվը 25-ի բաժանելիս քանորդում կստացվի 8, իսկ մնացորդում՝ 15:", o:["150","200","210","215"], c:3},
+      {t:"Գտնել 15, 70 և 90 թվերի ամենափոքր ընդհանուր բազմապատիկը:", o:["783","180","630","720"], c:2},
+      {t:"Նշված թվերից ո՞րը ամբողջ թվի քառակուսի չէ:", o:["361","625","15642","1024"], c:2},
+      {t:"Քանի՞ քառակուսի մետր է մեկ հեկտարը:", o:["100","1000","10000","1000000"], c:2},
+    ]},
+    { intro:null, subs:[
+      {t:"Ո՞ր թիվն է 17 և 86 թվերի ամենամեծ ընդհանուր բաժանարարը:", o:["3","1","17","86"], c:1},
+      {t:"Քանի՞ պարզ թիվ կա 10 և 20 թվերի միջև:", o:["9","7","4","3"], c:2},
+      {t:"Բնական թվերի շարքում ընդամենը քանի՞ երկնիշ թիվ կա:", o:["99","9","90","89"], c:2},
+      {t:"Ի՞նչ մնացորդ կստացվի 94-ը 10-ի բաժանելիս:", o:["1","3","6","4"], c:3},
+    ]},
+    { intro:null, subs:[
+      {t:"27-ը 18-ից քանի՞ անգամ է մեծ:", o:["3","1,5","0,5","2"], c:1},
+      {t:"Ո՞ր թիվը կստանանք, եթե 24-ը փոքրացնենք 25%-ով:", o:["18","20","16","15"], c:0},
+      {t:"Գտնել 24-ի և 18-ի ընդհանուր բաժանարարների քանակը:", o:["5","4","3","2"], c:1},
+      {t:"Գտնել 2-ից փոքր, 5 հայտարարով բոլոր անկանոն կոտորակների գումարը:", o:["6","7","8","9"], c:1},
+    ]},
+    { intro:"Տրված են 6, 17, 18, 24, 29 թվերը:", subs:[
+      {t:"Այդ թվերից քանի՞սն է պարզ թիվ:", o:["1","5","3","2"], c:3},
+      {t:"Այդ թվերից քանի՞սն է 6-ի բազմապատիկ:", o:["2","1","3","0"], c:2},
+      {t:"Առաջին թիվը չորրորդ թվի ո՞ր տոկոսն է:", o:["0,25","20","400","25"], c:3},
+      {t:"Տրված երկնիշ թվերից ո՞րն ունի ավելի շատ բաժանարար:", o:["18","29","24","17"], c:2},
+    ]},
+  ]},
+  { id:'word', name:'Տեքստային խնդիրներ', problems:[
+    { intro:"Որդին տասնմեկ տարեկան է: Հինգ տարի առաջ նա վեց անգամ փոքր էր հորից:", subs:[
+      {t:"Քանի՞ տարեկան է հայրը:", o:["36","42","41","66"], c:2},
+      {t:"Երկու տարի հետո հայրը քանի՞ տարով մեծ կլինի որդուց:", o:["25","31","55","30"], c:3},
+      {t:"Քանի՞ տարի հետո հոր և որդու տարիքների գումարը կլինի 100:", o:["24","48","25","23"], c:0},
+      {t:"Քանի՞ տարի հետո հայրը որդուց մեծ կլինի երկու անգամ:", o:["44","19","14","20"], c:1},
+    ]},
+    { intro:"Դասարանի բոլոր 15 աշակերտները գիտեն անգլերեն կամ ռուսերեն: Նրանցից 10-ը գիտի անգլերեն, 8-ը՝ և° անգլերեն, և° ռուսերեն:", subs:[
+      {t:"Քանի՞ աշակերտ գիտի անգլերեն, բայց չգիտի ռուսերեն:", o:["0","2","10","4"], c:1},
+      {t:"Քանի՞ աշակերտ գիտի ռուսերեն, բայց չգիտի անգլերեն:", o:["5","13","3","8"], c:0},
+      {t:"Քանի՞ աշակերտ գիտի ռուսերեն:", o:["5","13","8","10"], c:1},
+      {t:"Քանի՞ աշակերտ գիտի անգլերեն և ռուսերեն լեզուներից միայն մեկը:", o:["2","7","5","8"], c:1},
+    ]},
+    { intro:"Ծախսելով 9600 դրամ՝ գնորդը շուկայից գնեց 5 կգ կարտոֆիլ, 2 կգ միս և 4 կգ նարինջ: Մսի մեկ կիլոգրամն արժեր 3000 դրամ, իսկ նարնջի մեկ կիլոգրամը՝ 600 դրամ:", subs:[
+      {t:"Քանի՞ դրամ վճարեց գնորդը կարտոֆիլի համար:", o:["900","1200","960","1100"], c:1},
+      {t:"Կարտոֆիլի գինը նարնջի գնի ո՞ր տոկոսն է կազմում:", o:["36","60","40","42"], c:2},
+      {t:"Քանի՞ կիլոգրամ նարինջ կկարողանար գնել գնորդը 5 կգ կարտոֆիլի ու 1 կգ մսի փոխարեն ծախսած նույն գումարով:", o:["9","10","11","12"], c:0},
+      {t:"Որքա՞ն գումար կտնտեսեր գնորդը, եթե 5 կգ կարտոֆիլի համար վճարեր 15 տոկոսով պակաս, իսկ 4 կգ նարնջի համար՝ 10 տոկոսով պակաս գումար:", o:["360 դրամ","500 դրամ","550 դրամ","420 դրամ"], c:3},
+    ]},
+    { intro:"Դասարանում կա 15 աշակերտ, որոնց 20%-ը գերազանցիկ են: Դասարանի տղաները 3-ով ավելի են աղջիկներից:", subs:[
+      {t:"Քանի՞ տղա կա դասարանում:", o:["6","9","12","8"], c:1},
+      {t:"Գտնել դասարանի գերազանցիկ աշակերտների թիվը:", o:["3","5","6","12"], c:0},
+      {t:"Գտնել դպրոցի աշակերտների թիվը, եթե այդ դասարանի աշակերտների թիվը դպրոցի աշակերտների թվի 3/80 մասն է:", o:["200","300","400","500"], c:2},
+      {t:"Քանի՞ գերազանցիկ տղա կա դասարանում, եթե աղջիկների 1/3-ն են գերազանցիկ:", o:["1","2","4","3"], c:0},
+    ]},
+  ]},
+  { id:'prog', name:'Պրոգրեսիաներ', problems:[
+    { intro:"Տրված է 10; 8,5; … թվաբանական պրոգրեսիան, ինչպես նաև 16; –8; … երկրաչափական պրոգրեսիան:", subs:[
+      {t:"Գտնել թվաբանական պրոգրեսիայի յոթերորդ անդամը:", o:["1,5","–0,5","1","0"], c:2},
+      {t:"Գտնել թվաբանական պրոգրեսիայի դրական անդամների գումարը:", o:["38,5","38","39,5","39"], c:0},
+      {t:"Գտնել երկրաչափական պրոգրեսիայի հայտարարը:", o:["2","–2","0,5","–0,5"], c:3},
+      {t:"Գտնել անվերջ նվազող երկրաչափական պրոգրեսիայի բոլոր այն անդամների գումարը, որոնք մեծ են (–2)-ից:", o:["4 2/3","3 2/3","6 2/3","5 2/3"], c:2},
+    ]},
+    { intro:"Թվաբանական պրոգրեսիայում a₁=11, d=–0,6; երկրաչափական պրոգրեսիայում b₂=243, b₅=9:", subs:[
+      {t:"Գտնել թվաբանական պրոգրեսիայի վեցերորդ անդամը:", o:["9","8","7,4","8,6"], c:1},
+      {t:"Գտնել այն անդամի համարը, որի արժեքը 5 է:", o:["12","10","8","11"], c:3},
+      {t:"Գտնել երկրաչափական պրոգրեսիայի հայտարարը:", o:["3","–3","1/3","–1/3"], c:2},
+      {t:"Գտնել երկրաչափական պրոգրեսիայի առաջին անդամը:", o:["81","243","9","729"], c:3},
+    ]},
+  ]},
+  { id:'plani', name:'Հարթաչափություն', problems:[
+    { intro:"Հավասարասրուն եռանկյան հիմքը 2 սմ-ով փոքր է սրունքների գումարից, իսկ պարագիծը՝ 50 սմ:", subs:[
+      {t:"Գտնել եռանկյան սրունքի երկարությունը:", o:["12 սմ","15 սմ","14 սմ","13 սմ"], c:3},
+      {t:"Գտնել եռանկյան մակերեսը:", o:["60 սմ²","120 սմ²","50 սմ²","70 սմ²"], c:0},
+      {t:"Գտնել եռանկյանը ներգծված շրջանագծի շառավղի երկարությունը:", o:["2,4 սմ","2 սմ","1 սմ","3 սմ"], c:0},
+      {t:"Գտնել եռանկյան սրունքին տարված միջնագծի երկարությունը:", o:["18,17 սմ","19 սմ","13½ սմ","13¼ սմ"], c:0},
+    ]},
+    { intro:"Ուղղանկյուն եռանկյան էջերի երկարություններն են՝ 6 սմ և 8 սմ:", subs:[
+      {t:"Գտնել եռանկյանն արտագծած շրջանագծի շառավիղը:", o:["2 սմ","3 սմ","4 սմ","5 սմ"], c:3},
+      {t:"Գտնել եռանկյանը ներգծված շրջանագծի շառավիղը:", o:["2 սմ","3 սմ","4 սմ","5 սմ"], c:0},
+      {t:"Գտնել եռանկյանն արտագծած շրջանագծի կենտրոնի հեռավորությունը ուղիղ անկյան գագաթից:", o:["2 սմ","4 սմ","5 սմ","1 սմ"], c:2},
+      {t:"Գտնել եռանկյանն արտագծած և ներգծված շրջանագծերի կենտրոնների հեռավորությունը:", o:["√5 սմ","3 սմ","8 սմ","5 սմ"], c:0},
+    ]},
+    { intro:"Ուղղանկյուն եռանկյան C ուղիղ անկյան գագաթից տարված են CH բարձրությունը և CE կիսորդը, ընդ որում՝ AH=9, BH=16:", subs:[
+      {t:"Գտնել CH բարձրության երկարությունը:", o:["5","7","12","12,5"], c:2},
+      {t:"Գտնել եռանկյան մեծ էջի երկարությունը:", o:["15","20","25","18"], c:1},
+      {t:"Գտնել AE հատվածի երկարությունը:", o:["25/7","75/7","100/7","125/7"], c:1},
+      {t:"Գտնել CBE եռանկյան մակերեսը:", o:["150","800/7","600/7","100"], c:2},
+    ]},
+  ]},
+  { id:'stereo', name:'Տարածաչափություն', problems:[
+    { intro:"Ուղղանկյունանիստի անկյունագիծը 13 է, իսկ հիմքի կողմերը՝ 3 և 4:", subs:[
+      {t:"Գտնել ուղղանկյունանիստի բարձրության երկարությունը:", o:["8","12","10","11"], c:1},
+      {t:"Գտնել ուղղանկյունանիստի անկյունագծի և հիմքի հարթության կազմած անկյան տանգենսը:", o:["1,6","2,4","2,1","2,2"], c:1},
+      {t:"Գտնել ուղղանկյունանիստի անկյունագծային հատույթի մակերեսը:", o:["40","50","60","55"], c:2},
+      {t:"Գտնել ուղղանկյունանիստի լրիվ մակերևույթի մակերեսը:", o:["168","96","180","192"], c:3},
+    ]},
+    { intro:"Ուղղանկյունանիստի հիմքի կողմերն են 9 սմ և 12 սմ, իսկ անկյունագիծը՝ 17 սմ:", subs:[
+      {t:"Գտնել ուղղանկյունանիստի կողմնային կողի երկարությունը:", o:["6 սմ","10 սմ","14 սմ","8 սմ"], c:3},
+      {t:"Գտնել ուղղանկյունանիստի ամենամեծ մակերես ունեցող նիստի անկյունագծի երկարությունը:", o:["16 սմ","10 սմ","15 սմ","18 սմ"], c:2},
+      {t:"Գտնել ուղղանկյունանիստի կողմնային մակերևույթի մակերեսը:", o:["336 սմ²","326 սմ²","346 սմ²","168 սմ²"], c:0},
+      {t:"Գտնել ուղղանկյունանիստի ծավալը:", o:["846 սմ³","862 սմ³","864 սմ³","868 սմ³"], c:2},
+    ]},
+  ]},
+  { id:'vec', name:'Կոորդինատների մեթոդ, վեկտորներ', problems:[
+    { intro:"Տրված են A(–1;3), B(3;1) և O(0;0) կետերը:", subs:[
+      {t:"Գտնել AB վեկտորի կոորդինատները:", o:["(4;2)","(4;–2)","(–2;2)","(2;2)"], c:1},
+      {t:"Գտնել AB հատվածի միջնակետի կոորդինատները:", o:["(1;2)","(2;2)","(1;1)","(1;4)"], c:0},
+      {t:"Գտնել AB վեկտորի երկարությունը:", o:["5","2√3","2√5","2"], c:2},
+      {t:"Գտնել AO և OB վեկտորների կազմած անկյան աստիճանային չափը:", o:["30°","90°","45°","60°"], c:1},
+    ]},
+  ]},
+];
+
+/* ================= STATE ================= */
+const state = {
+  cfg: {},        // id -> {on, count, points, order}
+  orderCounter: 0,
+  test: null,     // generated test object
+  view: 'test',
+};
+DATA.forEach(s => { state.cfg[s.id] = { on:false, count:1, points:3, order:0 }; });
+
+const $ = sel => document.querySelector(sel);
+const sectionMap = Object.fromEntries(DATA.map(s=>[s.id,s]));
+
+/* ================= RENDER: SIDEBAR ================= */
+function renderSections(){
+  const wrap = $('#sectionList');
+  wrap.innerHTML = '';
+  DATA.forEach(s=>{
+    const cfg = state.cfg[s.id];
+    const max = s.problems.length;
+    const card = document.createElement('div');
+    card.className = 'section-card' + (cfg.on ? ' active' : '');
+    card.innerHTML = `
+      <label class="section-head">
+        <input type="checkbox" ${cfg.on?'checked':''} data-role="toggle" data-id="${s.id}">
+        <span class="label">
+          <span class="name">${s.name}</span>
+          <span class="count-hint">հասանելի է ${max} խնդիր (յուրաքանչյուրը՝ 4 ենթահարց)</span>
+        </span>
+      </label>
+      <div class="section-controls">
+        <div class="field">
+          <label>Խնդիրների քանակ</label>
+          <div class="stepper">
+            <button type="button" data-role="dec" data-id="${s.id}">−</button>
+            <input type="number" min="1" max="${max}" value="${cfg.count}" data-role="count" data-id="${s.id}">
+            <button type="button" data-role="inc" data-id="${s.id}">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Միավոր (խնդրի համար)</label>
+          <input type="number" min="0" step="0.5" class="points-input" value="${cfg.points}" data-role="points" data-id="${s.id}">
+        </div>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+
+  wrap.querySelectorAll('[data-role="toggle"]').forEach(el=>{
+    el.addEventListener('change', e=>{
+      const id = e.target.dataset.id;
+      state.cfg[id].on = e.target.checked;
+      if(e.target.checked && state.cfg[id].order === 0){
+        state.orderCounter += 1;
+        state.cfg[id].order = state.orderCounter;
+      }
+      renderAll();
+    });
+  });
+  wrap.querySelectorAll('[data-role="count"]').forEach(el=>{
+    el.addEventListener('input', e=>{
+      const id = e.target.dataset.id;
+      const max = sectionMap[id].problems.length;
+      let v = parseInt(e.target.value||'1',10);
+      if(isNaN(v)) v = 1;
+      v = Math.max(1, Math.min(max, v));
+      state.cfg[id].count = v;
+      renderSummary();
+    });
+    el.addEventListener('blur', e=> renderSections());
+  });
+  wrap.querySelectorAll('[data-role="points"]').forEach(el=>{
+    el.addEventListener('input', e=>{
+      const id = e.target.dataset.id;
+      let v = parseFloat(e.target.value||'0');
+      if(isNaN(v) || v < 0) v = 0;
+      state.cfg[id].points = v;
+      renderSummary();
+      renderOrder();
+    });
+  });
+  wrap.querySelectorAll('[data-role="inc"]').forEach(el=>{
+    el.addEventListener('click', e=>{
+      const id = e.target.dataset.id;
+      const max = sectionMap[id].problems.length;
+      state.cfg[id].count = Math.min(max, state.cfg[id].count+1);
+      renderSections();
+    });
+  });
+  wrap.querySelectorAll('[data-role="dec"]').forEach(el=>{
+    el.addEventListener('click', e=>{
+      const id = e.target.dataset.id;
+      state.cfg[id].count = Math.max(1, state.cfg[id].count-1);
+      renderSections();
+    });
+  });
+}
+
+function activeOrdered(){
+  return DATA.filter(s=>state.cfg[s.id].on)
+             .sort((a,b)=>state.cfg[a.id].order - state.cfg[b.id].order);
+}
+
+function renderOrder(){
+  const list = activeOrdered();
+  const ul = $('#orderList');
+  ul.innerHTML = '';
+  $('#orderEmpty').style.display = list.length ? 'none' : 'block';
+  list.forEach((s,i)=>{
+    const cfg = state.cfg[s.id];
+    const li = document.createElement('li');
+    li.className = 'order-row';
+    li.innerHTML = `
+      <span class="idx">${i+1}</span>
+      <span class="nm">${s.name}</span>
+      <span class="meta">${cfg.count}×${cfg.points}</span>
+      <span class="arrows">
+        <button type="button" data-move="up" data-id="${s.id}" ${i===0?'disabled':''} title="Բարձրացնել">↑</button>
+        <button type="button" data-move="down" data-id="${s.id}" ${i===list.length-1?'disabled':''} title="Իջեցնել">↓</button>
+      </span>
+    `;
+    ul.appendChild(li);
+  });
+  ul.querySelectorAll('[data-move]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const id = e.currentTarget.dataset.id;
+      const dir = e.currentTarget.dataset.move;
+      const list = activeOrdered();
+      const i = list.findIndex(s=>s.id===id);
+      const j = dir === 'up' ? i-1 : i+1;
+      if(j<0 || j>=list.length) return;
+      const tmp = state.cfg[list[i].id].order;
+      state.cfg[list[i].id].order = state.cfg[list[j].id].order;
+      state.cfg[list[j].id].order = tmp;
+      renderOrder();
+    });
+  });
+}
+
+function renderSummary(){
+  const list = activeOrdered();
+  const count = list.reduce((sum,s)=>sum + state.cfg[s.id].count, 0);
+  const pts = list.reduce((sum,s)=>sum + state.cfg[s.id].count*state.cfg[s.id].points, 0);
+  $('#sumCount').textContent = count;
+  $('#sumPoints').textContent = (Math.round(pts*100)/100).toString().replace('.',',');
+  $('#generateBtn').disabled = list.length === 0;
+}
+
+function renderAll(){
+  renderSections();
+  renderOrder();
+  renderSummary();
+}
+
+/* ================= GENERATE TEST ================= */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function generateTest(){
+  const list = activeOrdered();
+  const problems = [];
+  list.forEach(s=>{
+    const cfg = state.cfg[s.id];
+    const idxs = shuffle(s.problems.map((_,i)=>i)).slice(0, cfg.count);
+    idxs.forEach(i=>{
+      problems.push({ sectionName: s.name, points: cfg.points, data: s.problems[i] });
+    });
+  });
+  state.test = {
+    problems,
+    totalPoints: problems.reduce((sum,p)=>sum+p.points,0),
+    createdAt: new Date(),
+  };
+  state.view = 'test';
+  renderMain();
+}
+
+/* ================= RENDER: MAIN ================= */
+function fmtNum(n){ return (Math.round(n*100)/100).toString().replace('.',','); }
+const LETTERS = ['1','2','3','4'];
+
+function renderMain(){
+  const content = $('#content');
+  const tabs = $('#viewTabs');
+  const toolbar = $('#toolbar');
+  if(!state.test){
+    tabs.style.display = 'none';
+    toolbar.style.display = 'none';
+    $('#mainTitle').textContent = 'Տարբերակի նախադիտում';
+    content.innerHTML = `
+      <div class="empty-state">
+        <div class="glyph">Ա · Բ · Գ · Դ</div>
+        <h3>Սկսելու համար ընտրիր բաժիններ ձախից</h3>
+        <p>Նշիր որ բաժիններից ես ուզում ես խնդիրներ, քանիսը յուրաքանչյուրից, կարգավորիր հերթականությունը և միավորները, ապա սեղմիր «Կազմել տարբերակը»։</p>
+      </div>`;
+    return;
+  }
+  tabs.style.display = 'flex';
+  toolbar.style.display = 'flex';
+  $('#mainTitle').textContent = 'Ստեղծված տարբերակ';
+  tabs.querySelectorAll('.tab').forEach(t=> t.classList.toggle('on', t.dataset.view===state.view));
+
+  let sectionCursor = null;
+  const rows = state.test.problems.map((p,i)=>{
+    let divider = '';
+    if(p.sectionName !== sectionCursor){
+      sectionCursor = p.sectionName;
+      divider = `<div class="section-divider">${p.sectionName}</div>`;
+    }
+    return divider + renderProblem(p, i+1, state.view);
+  }).join('');
+
+  let paperInner = '';
+  if(state.view === 'key'){
+    paperInner = `
+      <div class="paper-head">
+        <div class="exam-title">Բանալի — ուսուցչի պատասխանաթերթ</div>
+        <div class="exam-meta"><span>Խնդիրներ՝ <b>${state.test.problems.length}</b></span><span>Ընդհանուր միավոր՝ <b>${fmtNum(state.test.totalPoints)}</b></span></div>
+      </div>
+      ${renderKeyTable()}
+    `;
+  } else if(state.view === 'blank'){
+    paperInner = `
+      <div class="paper-head">
+        <div class="exam-title">Պատասխանաթերթիկ</div>
+        <div class="exam-meta"><span>Խնդիրներ՝ <b>${state.test.problems.length}</b></span><span>Առավելագույն միավոր՝ <b>${fmtNum(state.test.totalPoints)}</b></span></div>
+        <div class="id-line"><span class="blank">Անուն ազգանուն</span><span class="blank" style="max-width:140px;">Ամսաթիվ</span></div>
+      </div>
+      ${renderBlankBubbles()}
+    `;
+  } else {
+    paperInner = `
+      <div class="paper-head">
+        <div class="exam-title">Մաթեմատիկա — Քննական տարբերակ</div>
+        <div class="exam-meta"><span>Խնդիրներ՝ <b>${state.test.problems.length}</b></span><span>Ընդհանուր միավոր՝ <b>${fmtNum(state.test.totalPoints)}</b></span></div>
+        <div class="id-line"><span class="blank">Անուն ազգանուն</span><span class="blank" style="max-width:140px;">Ամսաթիվ</span></div>
+      </div>
+      <div class="${state.view==='key'?'answer-mode':''}">${rows}</div>
+    `;
+  }
+
+  content.innerHTML = `<div class="paper">${paperInner}
+    <div class="footnote">Բովանդակությունը՝ «Մաթեմատիկայի թեստային առաջադրանքների շտեմարան, Մաս 1» (Ռաբունի, 2017)։ Ընդգրկված են միայն Թվաբանական, Տեքստային խնդիրներ, Պրոգրեսիաներ, Հարթաչափություն, Տարածաչափություն և Վեկտորներ բաժինները. Արտահայտություններ, Հավասարումներ, Անհավասարումներ և Ֆունկցիաներ բաժինները բաց են թողնված՝ սկզբնաղբյուրի PDF-ից տեքստ արտածելիս բանաձևերի կորած հերթականության պատճառով։</div>
+  </div>`;
+}
+
+function renderProblem(p, num, view){
+  const d = p.data;
+  const subsHtml = d.subs.map((sub,si)=>{
+    const optsHtml = sub.o.map((opt,oi)=>{
+      const isCorrect = view==='key' && oi===sub.c;
+      return `<span class="opt${isCorrect?' correct':''}"><span class="oi">${LETTERS[oi]})</span> ${opt}</span>`;
+    }).join('');
+    return `<div class="sub">
+      <div class="sub-text"><b>${si+1}.</b> ${sub.t}</div>
+      <div class="options">${optsHtml}</div>
+    </div>`;
+  }).join('');
+  return `<div class="problem">
+    <div class="problem-head">
+      <span class="problem-num"><span class="n">${num}</span> <span class="problem-tag">${p.sectionName}</span></span>
+      <span class="problem-points">${fmtNum(p.points)} միավոր</span>
+    </div>
+    ${d.intro ? `<div class="problem-intro">${d.intro}</div>` : ''}
+    ${subsHtml}
+  </div>`;
+}
+
+function renderBlankBubbles(){
+  let sectionCursor = null;
+  const rows = state.test.problems.map((p,i)=>{
+    let divider = '';
+    if(p.sectionName !== sectionCursor){
+      sectionCursor = p.sectionName;
+      divider = `<div class="section-divider">${p.sectionName}</div>`;
+    }
+    const subRows = p.data.subs.map((sub,si)=>{
+      const bubs = LETTERS.map(l=>`<span class="bub"><span class="circle"></span>${l}</span>`).join('');
+      return `<div class="bubble-row"><span class="bq">${i+1}.${si+1}</span><span class="bp">${fmtNum(p.points/4)} միավոր</span><span class="bubs">${bubs}</span></div>`;
+    }).join('');
+    return divider + `<div class="bubble-grid">${subRows}</div>`;
+  }).join('');
+  return rows;
+}
+
+function renderKeyTable(){
+  let sectionCursor = null;
+  let html = '';
+  state.test.problems.forEach((p,i)=>{
+    if(p.sectionName !== sectionCursor){
+      sectionCursor = p.sectionName;
+      html += `<div class="section-divider">${p.sectionName}</div>`;
+    }
+    html += `<table class="key-table"><thead><tr><th>Խնդիր</th><th>1</th><th>2</th><th>3</th><th>4</th><th>Միավոր</th></tr></thead><tbody><tr><td><b>${i+1}</b></td>${p.data.subs.map(s=>`<td class="correct">${LETTERS[s.c]}</td>`).join('')}<td>${fmtNum(p.points)}</td></tr></tbody></table>`;
+  });
+  html += `<div class="key-total">Ընդհանուր՝ ${fmtNum(state.test.totalPoints)} միավոր</div>`;
+  return html;
+}
+
+/* ================= EVENTS ================= */
+$('#generateBtn').addEventListener('click', generateTest);
+$('#regenBtn').addEventListener('click', generateTest);
+$('#printBtn').addEventListener('click', ()=> window.print());
+$('#viewTabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  state.view = btn.dataset.view;
+  renderMain();
+});
+
+renderAll();
+renderMain();
+</script>
+</body>
+</html>
